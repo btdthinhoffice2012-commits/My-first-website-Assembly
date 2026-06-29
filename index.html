@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <script>
+        window.onerror = function(msg, url, line, col, error) {
+            alert("Lỗi JavaScript: " + msg + "\nTại: " + url + "\nDòng: " + line + ", Cột: " + col);
+            return false;
+        };
+        window.addEventListener('unhandledrejection', function(event) {
+            alert("Lỗi Bất Đồng Bộ (Promise): " + event.reason);
+        });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Trang web giới thiệu cá nhân chuyên nghiệp của Bùi Trần Đức Thịnh - Developer & Linux Fan.">
+    <meta name="theme-color" content="#0f2b46">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Bùi Trần Đức Thịnh | Developer & Linux Fan">
+    <meta property="og:description" content="Portfolio cá nhân về C++, Linux, GitHub và các dự án học tập công nghệ.">
+    <meta property="og:image" content="avater1.jpeg">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Bùi Trần Đức Thịnh | Portfolio Cá Nhân Chuyên Nghiệp</title>
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800;900&family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Style CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark">
+    <!-- Interactive Cyber Custom Cursor -->
+    <div id="custom-cursor-dot" aria-hidden="true"></div>
+    <div id="custom-cursor-ring" aria-hidden="true"></div>
+    <!-- Scroll Progress Bar -->
+    <div id="scroll-progress"></div>
+    
+    <!-- Cyber HUD Overlays -->
+    <div class="cyber-hud-left" aria-hidden="true">
+        <span class="hud-item font-tech">LOC // 10.8231° N, 106.6297° E</span>
+        <span class="hud-item font-tech">SYS_STATUS // ONLINE</span>
+    </div>
+    <div class="cyber-hud-right" aria-hidden="true">
+        <span class="hud-item font-tech" id="hud-time">UTC // 00:00:00</span>
+        <span class="hud-item font-tech" id="hud-fps">FPS // 60</span>
+    </div>
+
+    <div class="interactive-bg" aria-hidden="true">
+        <canvas id="background-canvas"></canvas>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="container header-container">
+            <a href="#" class="logo">
+                <img src="assets/logo.png" alt="Đức Thịnh Logo" class="logo-img">
+            </a>
+            <nav class="nav">
+                <ul class="nav-list">
+                    <li><a href="#hero" class="nav-link active">Trang Chủ</a></li>
+                    <li><a href="#about" class="nav-link">Giới Thiệu</a></li>
+                    <li><a href="#skills" class="nav-link">Kỹ Năng</a></li>
+                    <li><a href="#projects" class="nav-link">Dự Án</a></li>
+                    <li><a href="#setup" class="nav-link">Setup</a></li>
+                    <li><a href="#hobbies" class="nav-link">Sở Thích</a></li>
+                    <li><a href="#contact" class="nav-link">Liên Hệ</a></li>
+                    <li><a href="#feedback" class="nav-link">Đánh Giá</a></li>
+                </ul>
+            </nav>
+            <div class="nav-actions">
+                <!-- Auth Button (Guest view) -->
+                <button id="auth-btn" class="theme-btn auth-btn" title="Đăng nhập / Đăng ký">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="auth-icon"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span class="auth-btn-text">Đăng Nhập</span>
+                </button>
+
+                <!-- User Dropdown (Logged in view) -->
+                <div class="user-menu-wrapper" id="user-menu-wrapper" style="display: none;">
+                    <button id="user-menu-btn" class="theme-btn user-menu-btn" title="Quản lý tài khoản">
+                        <span class="user-avatar" id="header-user-avatar">U</span>
+                        <span class="auth-btn-text" id="header-user-name">User</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-chevron"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="user-dropdown-menu" id="user-dropdown">
+                        <div class="dropdown-header" style="display: flex; align-items: center; gap: 0.75rem; padding-bottom: 0.75rem;">
+                            <span class="user-avatar" id="dropdown-user-avatar" style="width: 40px; height: 40px; font-size: 1.1rem; flex-shrink: 0; border-radius: 50%;">U</span>
+                            <div style="display: flex; flex-direction: column; min-width: 0;">
+                                <span class="dropdown-name" id="dropdown-user-fullname" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Họ tên người dùng</span>
+                                <span class="dropdown-email" id="dropdown-user-email" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">email@example.com</span>
+                                <span class="dropdown-role-badge" id="dropdown-user-role">Thành viên</span>
+                            </div>
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <button class="dropdown-item" id="edit-profile-btn" style="color: var(--text-primary);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-blue);"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            Chỉnh sửa hồ sơ
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button class="dropdown-item" id="logout-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                            Đăng Xuất
+                        </button>
+                    </div>
+                </div>
+
+                <button id="performance-toggle" aria-label="Chế độ hiệu năng" class="theme-btn performance-btn" title="Chế độ hiệu năng">
+                    <svg class="performance-on-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-2 8h9l-9 12 2-8H4z"></path></svg>
+                    <svg class="performance-off-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 18.36A9 9 0 1 1 5.64 5.64"></path><path d="m2 2 20 20"></path></svg>
+                </button>
+                <button id="theme-toggle" aria-label="Chuyển đổi giao diện" class="theme-btn">
+                    <!-- Sun Icon -->
+                    <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                    <!-- Moon Icon -->
+                    <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                </button>
+                <button class="mobile-nav-toggle" aria-label="Menu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="smooth-wrapper">
+        <div id="smooth-content">
+            <main>
+        <!-- Hero Section -->
+        <section id="hero" class="hero-section">
+            <div class="decor-blob blob-1"></div>
+            <div class="decor-blob blob-2"></div>
+            <div class="container hero-container">
+                <div class="hero-content">
+                    <span class="hero-subtitle">Tech Portfolio / Linux Lab</span>
+                    <h1 class="hero-title">Bùi Trần Đức Thịnh</h1>
+                    <h2 class="hero-role"><span class="typewriter" data-words='["C++ Learner", "Linux Workflow Builder", "Future Tech Developer"]'></span><span class="cursor">|</span></h2>
+                    <p class="hero-desc">
+                        Mình xây dựng portfolio theo phong cách công nghệ: giao diện tối, animation tương tác, terminal workflow và các dự án học C++/Linux được trình bày như một command center cá nhân.
+                    </p>
+                    <div class="hero-badges" aria-label="Công nghệ yêu thích">
+                        <span>C++</span>
+                        <span>Linux</span>
+                        <span>GitHub</span>
+                        <span>Terminal UI</span>
+                    </div>
+                    <div class="hero-actions">
+                        <a href="#projects" class="btn btn-primary">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
+                            Xem Dự Án
+                        </a>
+                        <a href="#contact" class="btn btn-secondary">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            Liên Hệ
+                        </a>
+                    </div>
+                    <div class="hero-terminal" aria-label="Mini terminal tương tác">
+                        <div class="hero-terminal-top">
+                            <div class="terminal-dots" aria-hidden="true">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <span class="terminal-title">thinh@portfolio:~</span>
+                        </div>
+                        <div class="terminal-output" id="terminal-screen">
+                            <div class="terminal-log" id="terminal-log">
+                                <p><span class="terminal-prompt">$</span> whoami</p>
+                                <p class="terminal-res">tech portfolio operator | Linux fan | C++ learner</p>
+                            </div>
+                            <div class="terminal-input-line">
+                                <span class="terminal-prompt">$</span>
+                                <input type="text" id="terminal-input" placeholder="Gõ 'help'..." autocomplete="off" spellcheck="false">
+                            </div>
+                        </div>
+                        <div class="terminal-actions" aria-label="Chạy lệnh nhanh">
+                            <button type="button" class="terminal-command-btn active" data-command="whoami">whoami</button>
+                            <button type="button" class="terminal-command-btn" data-command="skills">skills</button>
+                            <button type="button" class="terminal-command-btn" data-command="projects">projects</button>
+                            <button type="button" class="terminal-command-btn" data-command="contact">contact</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-image-wrapper tech-hero-visual" aria-label="Bảng điều khiển công nghệ">
+                    <div class="tech-panel main-panel">
+                        <div class="panel-topline">
+                            <span>THINH.OS</span>
+                            <span>ONLINE</span>
+                        </div>
+                        <div class="holo-core">
+                            <div class="core-ring ring-a"></div>
+                            <div class="core-ring ring-b"></div>
+                            <div class="core-chip">C++</div>
+                        </div>
+                        <div class="signal-grid" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
+                            <span></span><span></span><span></span><span></span>
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+                    <div class="tech-panel profile-panel">
+                        <img src="avater1.jpeg" alt="Bùi Trần Đức Thịnh Avatar" class="avatar-img">
+                        <div>
+                            <span>Developer Profile</span>
+                            <strong>Linux Fan</strong>
+                        </div>
+                    </div>
+                    <div class="tech-panel metric-panel metric-one">
+                        <span>Build Focus</span>
+                        <strong>Systems</strong>
+                    </div>
+                    <div class="tech-panel metric-panel metric-two">
+                        <span>Current Stack</span>
+                        <strong>HTML CSS JS</strong>
+                    </div>
+                    <div class="tech-panel metric-panel metric-three">
+                        <span>Mode</span>
+                        <strong>Learning Daily</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section (Intro summary) -->
+        <section id="about" class="about-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Về Bản Thân</span>
+                    <h2 class="section-title">Câu Chuyện Của Tôi</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="about-text">
+                    <p>
+                        Chào mọi người, mình là Thịnh, sinh năm 2012. Mình có niềm đam mê đặc biệt với lập trình, nhất là ngôn ngữ C++.
+                    </p>
+                    <p>
+                        Với mình, lập trình không chỉ là những dòng code, mà còn là hành trình tư duy không ngừng nghỉ, giống như vòng lặp <code>while (true) { keep_improving(); }</code> – luôn nỗ lực để hoàn thiện bản thân mỗi ngày.
+                    </p>
+                    <p>
+                        Rất vui khi các bạn đến với website của mình!
+                    </p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <strong>3+</strong>
+                        <span>Dự án đang xây</span>
+                    </div>
+                    <div class="stat-card">
+                        <strong>C++</strong>
+                        <span>Ngôn ngữ trọng tâm</span>
+                    </div>
+                    <div class="stat-card">
+                        <strong>Linux</strong>
+                        <span>Dùng hằng ngày</span>
+                    </div>
+                    <div class="stat-card">
+                        <strong>2026</strong>
+                        <span>Tiếp tục nâng cấp</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <span>Hiện tại</span>
+                        <p>Luyện C++, tối ưu Linux workflow và hoàn thiện portfolio cá nhân.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <span>Đang học</span>
+                        <p>Cấu trúc dữ liệu, thuật toán cơ bản, Git/GitHub và cách debug hiệu quả.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <span>Mục tiêu</span>
+                        <p>Xây thêm dự án thật, public repo rõ ràng và biến kiến thức thành sản phẩm dùng được.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Section -->
+        <section id="skills" class="skills-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Chuyên Môn</span>
+                    <h2 class="section-title">Kỹ Năng Của Tôi</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="skills-grid">
+                    <!-- Skill Card 1: Linux & System Optimization -->
+                    <div class="skill-card">
+                        <div class="skill-icon-wrapper">
+                            <!-- Terminal Icon SVG -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                        </div>
+                        <h3>Linux & System Optimization</h3>
+                        <p>Tối ưu hóa hiệu năng hệ thống, tùy biến môi trường làm việc và làm chủ các công cụ dòng lệnh.</p>
+                        <ul class="skill-tags">
+                            <li>Linux (Arch/CachyOS)</li>
+                            <li>Bash Scripting</li>
+                            <li>System Tuning</li>
+                            <li>Terminal Workflow</li>
+                        </ul>
+                    </div>
+
+                    <!-- Skill Card 2: Programming Fundamentals -->
+                    <div class="skill-card">
+                        <div class="skill-icon-wrapper">
+                            <!-- Code Icon SVG -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                        </div>
+                        <h3>Programming Fundamentals</h3>
+                        <p>Xây dựng tư duy giải quyết vấn đề thông qua code và hiểu sâu về cách chương trình hoạt động.</p>
+                        <ul class="skill-tags">
+                            <li>C/C++</li>
+                            <li>Data Structures</li>
+                            <li>Algorithms</li>
+                            <li>Problem Solving</li>
+                        </ul>
+                    </div>
+
+                    <!-- Skill Card 3: Tools & Exploration -->
+                    <div class="skill-card">
+                        <div class="skill-icon-wrapper">
+                            <!-- CPU Icon SVG -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+                        </div>
+                        <h3>Tools & Exploration</h3>
+                        <p>Quản lý quy trình làm việc, tìm hiểu sâu về phần cứng và các công cụ phát triển phần mềm.</p>
+                        <ul class="skill-tags">
+                            <li>Git & GitHub</li>
+                            <li>Hardware Knowledge</li>
+                            <li>Debug & Troubleshooting</li>
+                            <li>Open Source</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section -->
+        <section id="projects" class="projects-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Sản Phẩm</span>
+                    <h2 class="section-title">Dự Án Nổi Bật</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="projects-grid">
+                    <article class="project-card tilt-card">
+                        <div class="project-visual terminal-visual">
+                            <div class="terminal-bar">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <div class="terminal-lines">
+                                <span>$ sudo tune-system</span>
+                                <span>cpu governor: performance</span>
+                                <span>workflow: optimized</span>
+                            </div>
+                        </div>
+                        <div class="project-content">
+                            <div class="project-meta">
+                                <span>Linux</span>
+                                <span>Workflow</span>
+                            </div>
+                            <h3>Linux Performance Lab</h3>
+                            <p>Không gian thử nghiệm terminal, shell script và tối ưu hệ thống, trình bày như một phòng lab nhỏ cho Linux workflow.</p>
+                            <div class="project-actions">
+                                <a href="https://github.com/btdthinhoffice2012-commits" target="_blank" rel="noopener noreferrer">GitHub</a>
+                                <a href="#contact">Trao đổi</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="project-card tilt-card featured-project">
+                        <div class="project-visual code-visual">
+                            <div class="code-grid">
+                                <span>int main()</span>
+                                <span>{ solve(); }</span>
+                                <span>return 0;</span>
+                            </div>
+                        </div>
+                        <div class="project-content">
+                            <div class="project-meta">
+                                <span>C++</span>
+                                <span>Algorithms</span>
+                            </div>
+                            <h3>C++ Practice Engine</h3>
+                            <p>Bộ bài luyện thuật toán và cấu trúc dữ liệu, tập trung vào tư duy giải quyết vấn đề và cách debug có hệ thống.</p>
+                            <div class="project-actions">
+                                <a href="https://github.com/btdthinhoffice2012-commits" target="_blank" rel="noopener noreferrer">GitHub</a>
+                                <a href="#skills">Kỹ năng</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="project-card tilt-card">
+                        <div class="project-visual portfolio-visual">
+                            <div class="browser-frame">
+                                <span></span>
+                                <div></div>
+                            </div>
+                            <div class="portfolio-preview">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                        <div class="project-content">
+                            <div class="project-meta">
+                                <span>HTML</span>
+                                <span>CSS</span>
+                                <span>JS</span>
+                            </div>
+                            <h3>Tech Command Portfolio</h3>
+                            <p>Website cá nhân mang vibe công nghệ với nền canvas, terminal mini, reveal animation, setup video và các panel tương tác.</p>
+                            <div class="project-actions">
+                                <a href="#hero">Demo</a>
+                                <a href="#contact">Liên hệ</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Setup Section -->
+        <section id="setup" class="gear-hero-section reveal">
+            <div class="container gear-hero-grid">
+                <div class="gear-hero-copy">
+                    <span class="section-subtitle">My Tech Setup</span>
+                    <h2 class="gear-title">Trạm học công nghệ để code, chạy Linux và build project.</h2>
+                    <p>Setup này là command station hằng ngày của mình: màn rộng cho docs và preview, laptop để thử nghiệm, bàn phím/chuột cho workflow nhanh, tai nghe để tập trung khi debug.</p>
+                    <div class="gear-hero-actions">
+                        <a href="#gear-list" class="btn btn-primary">Xem thiết bị</a>
+                        <a href="#hero" class="btn btn-secondary">Về đầu trang</a>
+                    </div>
+                </div>
+                <div class="setup-film" aria-label="Video giới thiệu setup">
+                    <div class="film-topbar">
+                        <span></span>
+                        <p>setup.mp4</p>
+                    </div>
+                    <div class="film-stage">
+                        <video id="setup-video" src="assets/gear/setup.mp4" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
+                    </div>
+                    <div class="film-controls playing" id="setup-video-controls">
+                        <span id="setup-video-play" style="cursor: pointer;"></span>
+                        <div id="setup-video-progress" style="cursor: pointer;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gear List Section -->
+        <section id="gear-list" class="gear-list-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Thiết Bị</span>
+                    <h2 class="section-title">Những món mình đang sử dụng</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="gear-grid">
+                    <article class="gear-card tilt-card">
+                        <a href="https://www.philips.com.vn/c-p/271V8LB_74/monitor-lcd-monitor" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+                            <div class="gear-media monitor-media">
+                                <img src="assets/gear/final/philips-271v8-transparent.png" alt="Ảnh Philips 271V8 nền trong suốt" loading="lazy">
+                            </div>
+                            <div class="gear-content">
+                                <span class="gear-kicker">Display</span>
+                                <h3>Philips 271V8 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px; opacity: 0.7;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></h3>
+                                <p>Màn hình 27 inch dùng để đọc tài liệu, chia đôi cửa sổ code và terminal. Điểm mạnh là không gian hiển thị rộng, hợp học lâu và làm việc đa nhiệm.</p>
+                                <ul>
+                                    <li>Không gian rộng cho code + docs</li>
+                                    <li>Phù hợp workflow nhiều cửa sổ</li>
+                                    <li>Setup gọn cho bàn học</li>
+                                </ul>
+                            </div>
+                        </a>
+                    </article>
+
+                    <article class="gear-card tilt-card featured-gear">
+                        <a href="https://www.phucanh.vn/review-msi-gf63-9rcx-645vn-chiec-laptop-gaming-gon-nhe-nhat-trong-phan-khuc-20-30-trieu-dong.html" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+                            <div class="gear-media laptop-media">
+                                <img src="assets/gear/final/msi-gf63-9rcx-transparent.png" alt="Ảnh MSI GF63 9RCX nền trong suốt" loading="lazy">
+                            </div>
+                            <div class="gear-content">
+                                <span class="gear-kicker">Main Machine</span>
+                                <h3>MSI GF63 9RCX <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px; opacity: 0.7;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></h3>
+                                <p>Máy chính để học lập trình, chạy Linux, thử tool mới và làm web. Thiết kế gaming mỏng giúp dễ mang theo nhưng vẫn đủ lực cho nhu cầu học tập.</p>
+                                <ul>
+                                    <li>Máy chính cho C++ và web</li>
+                                    <li>Phù hợp thử Linux/workflow</li>
+                                    <li>Dùng để build và test project</li>
+                                </ul>
+                            </div>
+                        </a>
+                    </article>
+
+                    <article class="gear-card tilt-card">
+                        <a href="https://gearvn.com/products/ban-phim-aula-au75-tm-tim-be-do-star-vector-switch" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+                            <div class="gear-media keyboard-media">
+                                <img src="assets/gear/final/aula-au75-transparent.png" alt="Ảnh bàn phím AULA AU75 bản màu đen nền trong suốt" loading="lazy">
+                            </div>
+                            <div class="gear-content">
+                                <span class="gear-kicker">Keyboard</span>
+                                <h3>AULA AU75 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px; opacity: 0.7;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></h3>
+                                <p>Bàn phím gõ hằng ngày, layout gọn nhưng vẫn đủ phím cần thiết. Hợp viết code, chat, ghi chú và dùng shortcut thường xuyên.</p>
+                                <ul>
+                                    <li>Layout gọn, tiết kiệm diện tích</li>
+                                    <li>Cảm giác gõ phù hợp dùng lâu</li>
+                                    <li>Dễ hợp với setup tối giản</li>
+                                </ul>
+                            </div>
+                        </a>
+                    </article>
+
+                    <article class="gear-card tilt-card">
+                        <a href="https://gearshop.vn/chuot-lingbao-m5-pro-dentrang" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+                            <div class="gear-media mouse-media">
+                                <img src="assets/gear/final/lingbao-m5-pro-max-transparent.png" alt="Ảnh chuột Lingbao M5 Pro Max màu đen nền trong suốt" loading="lazy">
+                            </div>
+                            <div class="gear-content">
+                                <span class="gear-kicker">Mouse</span>
+                                <h3>Lingbao M5 Pro Max <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px; opacity: 0.7;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></h3>
+                                <p>Chuột nhẹ, phản hồi nhanh, hợp thao tác nhiều giữa editor, browser và terminal. Một món nhỏ nhưng ảnh hưởng khá nhiều đến cảm giác làm việc.</p>
+                                <ul>
+                                    <li>Di chuyển nhanh, gọn tay</li>
+                                    <li>Hợp thao tác liên tục</li>
+                                    <li>Phối tốt với bàn phím compact</li>
+                                </ul>
+                            </div>
+                        </a>
+                    </article>
+
+                    <article class="gear-card tilt-card">
+                        <a href="https://geekhunk.com/kz-edx-pro-x-review/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: block; height: 100%;">
+                            <div class="gear-media audio-media">
+                                <img src="assets/gear/final/kz-edx-pro-x-transparent.png" alt="Ảnh KZ EDX Pro X nền trong suốt" loading="lazy">
+                            </div>
+                            <div class="gear-content">
+                                <span class="gear-kicker">Audio</span>
+                                <h3>KZ EDX Pro X <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px; opacity: 0.7;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></h3>
+                                <p>Tai nghe in-ear để nghe nhạc, xem video học và tập trung khi code. Gọn, dễ mang theo, đủ rõ để dùng trong nhiều tình huống hằng ngày.</p>
+                                <ul>
+                                    <li>Gọn nhẹ, tiện mang theo</li>
+                                    <li>Phù hợp học và giải trí</li>
+                                    <li>Cách âm tốt hơn loa laptop</li>
+                                </ul>
+                            </div>
+                        </a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Setup Flow Section -->
+        <section class="setup-flow-section reveal">
+            <div class="container setup-flow">
+                <div>
+                    <span class="section-subtitle">Workflow</span>
+                    <h2 class="section-title">Cách mình dùng setup này</h2>
+                    <p>Màn hình ngoài dành cho tài liệu, browser và terminal phụ. Laptop là trung tâm xử lý. Bàn phím, chuột và tai nghe giúp mọi thao tác hằng ngày nhanh hơn, tập trung hơn.</p>
+                </div>
+                <div class="flow-steps">
+                    <div><span>01</span><p>Mở editor và terminal trên laptop.</p></div>
+                    <div><span>02</span><p>Dùng màn Philips cho docs, browser hoặc preview.</p></div>
+                    <div><span>03</span><p>Gõ code bằng AU75, điều hướng bằng M5 Pro Max.</p></div>
+                    <div><span>04</span><p>Đeo KZ EDX Pro X để tập trung học và debug.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hobbies Section -->
+        <section id="hobbies" class="hobbies-section reveal">
+            <div class="container hobbies-grid">
+                <div class="hobbies-copy">
+                    <span class="section-subtitle">Sở Thích</span>
+                    <h2 class="section-title">Góc nghe nhạc khi code và thư giãn.</h2>
+                    <p>Mình thích nghe Sơn Tùng M-TP, Low G và MCK khi học, setup máy hoặc làm web. Mục này gom các link YouTube đã kiểm tra để mở nhanh mà không bị lỗi embed khi share website.</p>
+                </div>
+                <div class="music-stations">
+                    <div class="mtp-station reveal-child" aria-label="Sơn Tùng M-TP music station">
+                        <div class="player-top">
+                            <span class="player-status">M-TP Music Station</span>
+                            <div class="audio-bars" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <h3 class="player-title">Chúng Ta Của Tương Lai</h3>
+                        <div class="mtp-frame mtp-launcher">
+                            <img src="https://img.youtube.com/vi/zoEtcR5EW08/hqdefault.jpg" alt="Thumbnail bài Chúng Ta Của Tương Lai" loading="lazy">
+                            <a class="mtp-play-overlay" href="https://www.youtube.com/watch?v=zoEtcR5EW08" target="_blank" rel="noopener noreferrer" aria-label="Phát bài hiện tại trên YouTube">
+                                <span></span>
+                            </a>
+                        </div>
+                        <a class="mtp-youtube-link play-all-link" href="https://www.youtube.com/watch_videos?video_ids=zoEtcR5EW08,SlQR9iu09bQ,abPmZCZZrFA,xypzmu5mMPY,6t-MjBazs3o,knW7-x7Y7RE,32sYGCOYJUM,FN7ALfpGxiI,Llw9Q6akRo4,qGRU3sRbaYw" target="_blank" rel="noopener noreferrer">
+                            Phát playlist trên YouTube
+                        </a>
+                        <a class="mtp-youtube-link open-current-link" href="https://www.youtube.com/watch?v=zoEtcR5EW08" target="_blank" rel="noopener noreferrer">
+                            Mở bài đang chọn
+                        </a>
+                        <a class="mtp-source-link" href="https://www.youtube.com/@sontungmtp" target="_blank" rel="noopener noreferrer">
+                            Nguồn: YouTube Sơn Tùng M-TP
+                        </a>
+                        <div class="mtp-track-list" aria-label="Danh sách bài hát Sơn Tùng M-TP">
+                            <button type="button" class="mtp-track active" data-title="Chúng Ta Của Tương Lai" data-youtube-url="https://www.youtube.com/watch?v=zoEtcR5EW08">Chúng Ta Của Tương Lai</button>
+                            <button type="button" class="mtp-track" data-title="Come My Way" data-youtube-url="https://www.youtube.com/watch?v=SlQR9iu09bQ">Come My Way</button>
+                            <button type="button" class="mtp-track" data-title="Đừng Làm Trái Tim Anh Đau" data-youtube-url="https://www.youtube.com/watch?v=abPmZCZZrFA">Đừng Làm Trái Tim Anh Đau</button>
+                            <button type="button" class="mtp-track" data-title="Muộn Rồi Mà Sao Còn" data-youtube-url="https://www.youtube.com/watch?v=xypzmu5mMPY">Muộn Rồi Mà Sao Còn</button>
+                            <button type="button" class="mtp-track" data-title="Có Chắc Yêu Là Đây" data-youtube-url="https://www.youtube.com/watch?v=6t-MjBazs3o">Có Chắc Yêu Là Đây</button>
+                            <button type="button" class="mtp-track" data-title="Hãy Trao Cho Anh" data-youtube-url="https://www.youtube.com/watch?v=knW7-x7Y7RE">Hãy Trao Cho Anh</button>
+                            <button type="button" class="mtp-track" data-title="Chạy Ngay Đi" data-youtube-url="https://www.youtube.com/watch?v=32sYGCOYJUM">Chạy Ngay Đi</button>
+                            <button type="button" class="mtp-track" data-title="Nơi Này Có Anh" data-youtube-url="https://www.youtube.com/watch?v=FN7ALfpGxiI">Nơi Này Có Anh</button>
+                            <button type="button" class="mtp-track" data-title="Lạc Trôi" data-youtube-url="https://www.youtube.com/watch?v=Llw9Q6akRo4">Lạc Trôi</button>
+                            <button type="button" class="mtp-track" data-title="Chúng Ta Không Thuộc Về Nhau" data-youtube-url="https://www.youtube.com/watch?v=qGRU3sRbaYw">Chúng Ta Không Thuộc Về Nhau</button>
+                        </div>
+                    </div>
+
+                    <div class="mtp-station reveal-child" aria-label="Low G music station">
+                        <div class="player-top">
+                            <span class="player-status">Low G Rap Station</span>
+                            <div class="audio-bars" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <h3 class="player-title">Love Game</h3>
+                        <div class="mtp-frame mtp-launcher">
+                            <img src="https://img.youtube.com/vi/cI5b71ZBAn0/hqdefault.jpg" alt="Thumbnail bài Love Game" loading="lazy">
+                            <a class="mtp-play-overlay" href="https://www.youtube.com/watch?v=cI5b71ZBAn0" target="_blank" rel="noopener noreferrer" aria-label="Phát bài hiện tại trên YouTube">
+                                <span></span>
+                            </a>
+                        </div>
+                        <a class="mtp-youtube-link play-all-link" href="https://www.youtube.com/watch_videos?video_ids=cI5b71ZBAn0,3mvIhUZt8hE,T7ksmtaVeOk,IGHBSyXKZ8Y,gHSMZzc-iEE,TaZTsgc_bg8,3nL87hawUsI,yZW8jzWb5yA,_qPdi9D2rHA,J7eYhM6wXPo,SutaE3lW_8E,6acS2vOxmRI,XjbQG3k69wA,DcCISK3sCYg,u933bUFjV80,6aBnhxRvmok" target="_blank" rel="noopener noreferrer">
+                            Phát playlist Low G
+                        </a>
+                        <a class="mtp-youtube-link open-current-link" href="https://www.youtube.com/watch?v=cI5b71ZBAn0" target="_blank" rel="noopener noreferrer">
+                            Mở bài đang chọn
+                        </a>
+                        <a class="mtp-source-link" href="https://www.youtube.com/@low.g" target="_blank" rel="noopener noreferrer">
+                            Nguồn: YouTube Low G
+                        </a>
+                        <div class="mtp-track-list" aria-label="Danh sách bài hát Low G">
+                            <button type="button" class="mtp-track active" data-title="Love Game" data-youtube-url="https://www.youtube.com/watch?v=cI5b71ZBAn0">Love Game</button>
+                            <button type="button" class="mtp-track" data-title="Nét" data-youtube-url="https://www.youtube.com/watch?v=3mvIhUZt8hE">Nét</button>
+                            <button type="button" class="mtp-track" data-title="In Love" data-youtube-url="https://www.youtube.com/watch?v=T7ksmtaVeOk">In Love</button>
+                            <button type="button" class="mtp-track" data-title="Đừng Để Tiền Rơi" data-youtube-url="https://www.youtube.com/watch?v=IGHBSyXKZ8Y">Đừng Để Tiền Rơi</button>
+                            <button type="button" class="mtp-track" data-title="Siêu Sao" data-youtube-url="https://www.youtube.com/watch?v=gHSMZzc-iEE">Siêu Sao</button>
+                            <button type="button" class="mtp-track" data-title="okeokeoke" data-youtube-url="https://www.youtube.com/watch?v=TaZTsgc_bg8">okeokeoke</button>
+                            <button type="button" class="mtp-track" data-title="Simple Cypher" data-youtube-url="https://www.youtube.com/watch?v=3nL87hawUsI">Simple Cypher</button>
+                            <button type="button" class="mtp-track" data-title="Càng Cua" data-youtube-url="https://www.youtube.com/watch?v=yZW8jzWb5yA">Càng Cua</button>
+                            <button type="button" class="mtp-track" data-title="Chán Gái 707" data-youtube-url="https://www.youtube.com/watch?v=_qPdi9D2rHA">Chán Gái 707</button>
+                            <button type="button" class="mtp-track" data-title="An Thần" data-youtube-url="https://www.youtube.com/watch?v=J7eYhM6wXPo">An Thần</button>
+                            <button type="button" class="mtp-track" data-title="Hop On Da Show" data-youtube-url="https://www.youtube.com/watch?v=SutaE3lW_8E">Hop On Da Show</button>
+                            <button type="button" class="mtp-track" data-title="pho real" data-youtube-url="https://www.youtube.com/watch?v=6acS2vOxmRI">pho real</button>
+                            <button type="button" class="mtp-track" data-title="Podcast" data-youtube-url="https://www.youtube.com/watch?v=XjbQG3k69wA">Podcast</button>
+                            <button type="button" class="mtp-track" data-title="Có Em" data-youtube-url="https://www.youtube.com/watch?v=DcCISK3sCYg">Có Em</button>
+                            <button type="button" class="mtp-track" data-title="Cắt Kéo Trên Lênin" data-youtube-url="https://www.youtube.com/watch?v=u933bUFjV80">Cắt Kéo Trên Lênin</button>
+                            <button type="button" class="mtp-track" data-title="Simp Gái 808" data-youtube-url="https://www.youtube.com/watch?v=6aBnhxRvmok">Simp Gái 808</button>
+                        </div>
+                    </div>
+
+                    <div class="mtp-station reveal-child" aria-label="MCK music station">
+                        <div class="player-top">
+                            <span class="player-status">MCK Rap Station</span>
+                            <div class="audio-bars" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <h3 class="player-title">2h</h3>
+                        <div class="mtp-frame mtp-launcher">
+                            <img src="https://img.youtube.com/vi/mbEZ_9dhM_Y/hqdefault.jpg" alt="Thumbnail bài 2h" loading="lazy">
+                            <a class="mtp-play-overlay" href="https://www.youtube.com/watch?v=mbEZ_9dhM_Y" target="_blank" rel="noopener noreferrer" aria-label="Phát bài hiện tại trên YouTube">
+                                <span></span>
+                            </a>
+                        </div>
+                        <a class="mtp-youtube-link play-all-link" href="https://www.youtube.com/watch_videos?video_ids=mbEZ_9dhM_Y,X_mlfWmepCA,ppnx7BHXZ6E,S7EExKAwL2Y,U0Vr1zotKIo,n7nt4ixOwmo,9f1u_U3Hvf4,Yw9Ra2UiVLw,rYWLIJB214Q,L4dSipbZj8A,Ek2n3C20I_I,tCJAslFMLFI,1jTSZWRFEB8,6fzH7a3XQW0,ODK1EKmJGbQ" target="_blank" rel="noopener noreferrer">
+                            Phát playlist MCK
+                        </a>
+                        <a class="mtp-youtube-link open-current-link" href="https://www.youtube.com/watch?v=mbEZ_9dhM_Y" target="_blank" rel="noopener noreferrer">
+                            Mở bài đang chọn
+                        </a>
+                        <a class="mtp-source-link" href="https://www.youtube.com/@hoanglongmck" target="_blank" rel="noopener noreferrer">
+                            Nguồn: YouTube MCK
+                        </a>
+                        <div class="mtp-track-list" aria-label="Danh sách bài hát MCK">
+                            <button type="button" class="mtp-track active" data-title="2h" data-youtube-url="https://www.youtube.com/watch?v=mbEZ_9dhM_Y">2h</button>
+                            <button type="button" class="mtp-track" data-title="Elegie" data-youtube-url="https://www.youtube.com/watch?v=X_mlfWmepCA">Elegie</button>
+                            <button type="button" class="mtp-track" data-title="IDK" data-youtube-url="https://www.youtube.com/watch?v=ppnx7BHXZ6E">IDK</button>
+                            <button type="button" class="mtp-track" data-title="Liệm" data-youtube-url="https://www.youtube.com/watch?v=S7EExKAwL2Y">Liệm</button>
+                            <button type="button" class="mtp-track" data-title="Tại Vì Sao" data-youtube-url="https://www.youtube.com/watch?v=U0Vr1zotKIo">Tại Vì Sao</button>
+                            <button type="button" class="mtp-track" data-title="Baby" data-youtube-url="https://www.youtube.com/watch?v=n7nt4ixOwmo">Baby</button>
+                            <button type="button" class="mtp-track" data-title="Ai Mới Là Kẻ Xấu Xa" data-youtube-url="https://www.youtube.com/watch?v=9f1u_U3Hvf4">Ai Mới Là Kẻ Xấu Xa</button>
+                            <button type="button" class="mtp-track" data-title="Chìm Sâu" data-youtube-url="https://www.youtube.com/watch?v=Yw9Ra2UiVLw">Chìm Sâu</button>
+                            <button type="button" class="mtp-track" data-title="Nếu Như Ta Chẳng Còn" data-youtube-url="https://www.youtube.com/watch?v=rYWLIJB214Q">Nếu Như Ta Chẳng Còn</button>
+                            <button type="button" class="mtp-track" data-title="Mắt Môi Tay Chân" data-youtube-url="https://www.youtube.com/watch?v=L4dSipbZj8A">Mắt Môi Tay Chân</button>
+                            <button type="button" class="mtp-track" data-title="Là Gì Của Nhau" data-youtube-url="https://www.youtube.com/watch?v=Ek2n3C20I_I">Là Gì Của Nhau</button>
+                            <button type="button" class="mtp-track" data-title="Cảm Ơn" data-youtube-url="https://www.youtube.com/watch?v=tCJAslFMLFI">Cảm Ơn</button>
+                            <button type="button" class="mtp-track" data-title="Suit & Tie" data-youtube-url="https://www.youtube.com/watch?v=1jTSZWRFEB8">Suit & Tie</button>
+                            <button type="button" class="mtp-track" data-title="Thôi Em Đừng Đi" data-youtube-url="https://www.youtube.com/watch?v=6fzH7a3XQW0">Thôi Em Đừng Đi</button>
+                            <button type="button" class="mtp-track" data-title="Cuốn Cho Anh 1 Điếu Nữa Đi" data-youtube-url="https://www.youtube.com/watch?v=ODK1EKmJGbQ">Cuốn Cho Anh 1 Điếu Nữa Đi</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="contact-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Kết Nối</span>
+                    <h2 class="section-title">Liên Hệ Với Tôi</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="contact-grid">
+                    <div class="contact-info">
+                        <h3>Hãy bắt đầu dự án tiếp theo của bạn!</h3>
+                        <p>Bạn có một ý tưởng thú vị hoặc muốn cùng hợp tác phát triển sản phẩm? Hãy gửi lời nhắn cho tôi.</p>
+                        <div class="contact-details">
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>Email</span>
+                                    <a href="mailto:btd.thinhoffice2012@gmail.com">btd.thinhoffice2012@gmail.com</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>Điện thoại</span>
+                                    <a href="tel:0967505247">0967505247</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>Địa điểm</span>
+                                    <p>TP Huế, Việt Nam</p>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>Zalo</span>
+                                    <a href="https://zalo.me/0967505247" target="_blank" rel="noopener noreferrer">zalo.me/0967505247</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>Facebook</span>
+                                    <a href="https://www.facebook.com/profile.php?id=61577763750509" target="_blank" rel="noopener noreferrer">facebook.com/profile.php?id=61577763750509</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>GitHub</span>
+                                    <a href="https://github.com/btdthinhoffice2012-commits" target="_blank" rel="noopener noreferrer">github.com/btdthinhoffice2012-commits</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <div class="contact-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
+                                </div>
+                                <div class="contact-text">
+                                    <span>TikTok</span>
+                                    <a href="https://www.tiktok.com/@thinh122012" target="_blank" rel="noopener noreferrer">tiktok.com/@thinh122012</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <form class="contact-form" id="contactForm">
+                        <div class="form-group">
+                            <label for="name">Họ và Tên</label>
+                            <input type="text" id="name" required placeholder="Họ và tên của bạn">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" required placeholder="btd.thinhoffice2012@gmail.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Lời nhắn</label>
+                            <textarea id="message" rows="5" required placeholder="Lời nhắn của bạn..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-submit">Gửi Lời Nhắn</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feedback Section -->
+        <section id="feedback" class="feedback-section reveal">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">Đánh Giá</span>
+                    <h2 class="section-title">Ý Kiến & Phản Hồi</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <div class="feedback-grid">
+                    <div class="feedback-form-col">
+                        <form class="feedback-form" id="feedbackForm">
+                            <p class="feedback-desc">Ý kiến của bạn là động lực để tôi hoàn thiện bản thân mỗi ngày. Hãy để lại đánh giá của bạn nhé!</p>
+                            
+                            <div class="feedback-row">
+                                <div class="form-group">
+                                    <label for="feedback-name">Họ và Tên</label>
+                                    <input type="text" id="feedback-name" required placeholder="Nhập họ và tên của bạn">
+                                </div>
+                                <div class="form-group">
+                                    <label for="feedback-email">Email</label>
+                                    <input type="email" id="feedback-email" required placeholder="email@example.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="feedback-phone">Số Điện Thoại</label>
+                                    <input type="tel" id="feedback-phone" required placeholder="Nhập số điện thoại của bạn" pattern="[0-9]{10,11}">
+                                </div>
+                            </div>
+                            
+                            <div class="feedback-row row-education">
+                                <div class="form-group">
+                                    <label for="feedback-class">Lớp</label>
+                                    <input type="text" id="feedback-class" required placeholder="Nhập lớp của bạn (VD: 12A1)">
+                                </div>
+                                <div class="form-group">
+                                    <label for="feedback-school">Trường học</label>
+                                    <input type="text" id="feedback-school" required placeholder="Nhập tên trường của bạn">
+                                </div>
+                            </div>
+
+                            <div class="form-group rating-group">
+                                <label>Đánh giá mức độ hài lòng</label>
+                                <div class="star-rating">
+                                    <input type="radio" id="star5" name="rating" value="5" required />
+                                    <label for="star5" title="Tuyệt vời">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                    </label>
+                                    <input type="radio" id="star4" name="rating" value="4" />
+                                    <label for="star4" title="Tốt">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                    </label>
+                                    <input type="radio" id="star3" name="rating" value="3" />
+                                    <label for="star3" title="Bình thường">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                    </label>
+                                    <input type="radio" id="star2" name="rating" value="2" />
+                                    <label for="star2" title="Tệ">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                    </label>
+                                    <input type="radio" id="star1" name="rating" value="1" />
+                                    <label for="star1" title="Rất tệ">
+                                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                    </label>
+                                </div>
+                                <span class="rating-badge" id="feedbackRatingLabel">Chọn đánh giá</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="feedback-message">Nội dung phản hồi</label>
+                                <textarea id="feedback-message" rows="4" required placeholder="Nhập ý kiến đóng góp của bạn ở đây..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-submit">Gửi Đánh Giá</button>
+                        </form>
+                    </div>
+                    
+                    <div class="feedback-list-col">
+                        <div class="feedback-list-header">
+                            <h3 class="feedback-list-title">Đánh Giá & Nhận Xét</h3>
+                            <div class="feedback-stats">
+                                <span class="feedback-avg-score" id="feedbackAvgScore">0.0</span>
+                                <div class="feedback-avg-stars" id="feedbackAvgStars">☆☆☆☆☆</div>
+                                <span class="feedback-total-count" id="feedbackTotalCount">(0 đánh giá)</span>
+                            </div>
+                        </div>
+                        <div class="feedback-list" id="feedbackList">
+                            <div class="feedback-empty-state">
+                                <p>Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <div class="footer-brand">
+                <a href="#" class="logo"><img src="assets/logo.png" alt="Đức Thịnh Logo" class="logo-img"></a>
+                <p id="footer-copyright">Thiết kế & Lập trình bởi Bùi Trần Đức Thịnh © 2026. Mọi quyền được bảo lưu.</p>
+                <div class="footer-status">
+                    <span></span>
+                    <p>Đang mở để học hỏi, hợp tác và trao đổi ý tưởng.</p>
+                </div>
+                <div class="footer-admin">
+                    <a href="#" id="admin-login-link" class="footer-admin-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        Đăng nhập Admin
+                    </a>
+                </div>
+            </div>
+            <div class="footer-links" aria-label="Liên kết nhanh">
+                <a href="#about">Giới thiệu</a>
+                <a href="#skills">Kỹ năng</a>
+                <a href="#projects">Dự án</a>
+                <a href="#setup">Setup</a>
+                <a href="#hobbies">Sở thích</a>
+                <a href="#contact">Liên hệ</a>
+                <a href="#feedback">Đánh giá</a>
+            </div>
+            <div class="footer-qr">
+                <img src="qr-code.png" alt="QR Code Liên Hệ" class="qr-code-img">
+                <p>Quét QR để liên hệ</p>
+            </div>
+            <div class="footer-socials">
+                <a href="https://github.com/btdthinhoffice2012-commits" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                </a>
+                <a href="https://www.facebook.com/profile.php?id=61577763750509" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+                </a>
+                <a href="https://www.instagram.com/thinh.office.2012/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                </a>
+                <a href="https://x.com/Thinhoffice2012" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M20 4L7.5 20"/></svg>
+                </a>
+                <a href="https://www.tiktok.com/@thinh122012" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="social-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+        </div>
+    </div>
+    <div id="smooth-scrollbar-spacer"></div>
+
+    <!-- Auth Modal (Login / Register) -->
+    <div id="auth-modal" class="auth-modal-overlay" aria-hidden="true">
+        <div class="auth-modal-container">
+            <button id="auth-modal-close" class="auth-modal-close-btn" aria-label="Đóng">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" data-tab="login">Đăng Nhập</button>
+                <button type="button" class="auth-tab-btn" data-tab="register">Đăng Ký</button>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form-panel active">
+                <div class="auth-form-header">
+                    <h3>Đăng nhập vào hệ thống</h3>
+                    <p>Điền thông tin tài khoản của bạn</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="login-username">Tên đăng nhập hoặc Email</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <input type="text" id="login-username" required placeholder="Nhập tên đăng nhập hoặc email">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="login-password">Mật khẩu</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <input type="password" id="login-password" required placeholder="••••••••">
+                    </div>
+                </div>
+                
+                <div class="auth-form-options">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="login-remember">
+                        <span class="checkmark"></span>
+                        Ghi nhớ đăng nhập
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Đăng Nhập</button>
+                <div class="auth-form-footer">
+                    Chưa có tài khoản? <a href="#" class="switch-to-tab" data-target="register">Đăng ký ngay</a>
+                </div>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form-panel">
+                <div class="auth-form-header">
+                    <h3>Tạo tài khoản mới</h3>
+                    <p>Khởi tạo tài khoản trải nghiệm hệ thống</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-name">Họ và Tên</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <input type="text" id="register-name" required placeholder="Họ và tên của bạn">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-username">Tên đăng nhập</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
+                        <input type="text" id="register-username" required placeholder="Nhập tên đăng nhập viết liền">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-email">Email</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <input type="email" id="register-email" required placeholder="email@example.com">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-password">Mật khẩu</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <input type="password" id="register-password" required placeholder="Tối thiểu 6 ký tự">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-class-school">Lớp & Trường học (Không bắt buộc)</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path></svg>
+                        <input type="text" id="register-class-school" placeholder="VD: Lớp 9A - THCS Nguyễn Huệ">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Đăng Ký Tài Khoản</button>
+                <div class="auth-form-footer">
+                    Đã có tài khoản? <a href="#" class="switch-to-tab" data-target="login">Đăng nhập ngay</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="profile-modal" class="auth-modal-overlay" aria-hidden="true">
+        <div class="auth-modal-container">
+            <button id="profile-modal-close" class="auth-modal-close-btn" aria-label="Đóng">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            
+            <div class="auth-form-header">
+                <h3>Chỉnh sửa hồ sơ cá nhân</h3>
+                <p>Cập nhật thông tin tài khoản của bạn</p>
+            </div>
+            
+            <form id="profile-form">
+                <div class="form-group profile-avatar-group" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="profile-avatar-preview-wrapper" style="position: relative;">
+                        <span class="user-avatar" id="profile-avatar-preview" style="width: 64px; height: 64px; font-size: 1.5rem; border-radius: 50%;">U</span>
+                    </div>
+                    <div style="flex-grow: 1;">
+                        <label for="profile-avatar-input" class="btn btn-secondary btn-sm" style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            Chọn ảnh đại diện
+                        </label>
+                        <input type="file" id="profile-avatar-input" accept="image/*" style="display: none;">
+                        <p style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 0.4rem; margin-bottom: 0;">Định dạng: JPG, PNG. Dung lượng tối đa 1MB.</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-name">Họ và Tên</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <input type="text" id="profile-name" required placeholder="Họ và tên của bạn">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-class-school">Lớp & Trường học</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path></svg>
+                        <input type="text" id="profile-class-school" placeholder="VD: Lớp 9A - THCS Nguyễn Huệ">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="profile-password">Mật khẩu mới (Để trống nếu giữ nguyên)</label>
+                    <div class="input-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <input type="password" id="profile-password" placeholder="Tối thiểu 6 ký tự">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Lưu Thay Đổi</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scroll To Top Button -->
+    <button id="scroll-to-top" aria-label="Lên đầu trang">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+
+    <!-- Three.js CDN for WebGL 3D Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Supabase JS Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Script JS -->
+    <script src="script.js"></script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
