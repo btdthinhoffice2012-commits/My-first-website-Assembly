@@ -10,6 +10,12 @@ if (typeof window.supabase !== 'undefined' && SUPABASE_URL !== 'YOUR_SUPABASE_UR
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    let activeRenderer = null;
+    let activeStarfield = null;
+    let activeFloor = null;
+    let lowFpsCount = 0;
+    let isQualityReduced = false;
+
     let sceneCamera = null;
     let sceneCore = null;
 
@@ -135,12 +141,43 @@ document.addEventListener('DOMContentLoaded', () => {
         frameCount++;
         const now = performance.now();
         if (now >= lastFpsTime + 1000) {
+            const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
             if (hudFps) {
-                const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
                 hudFps.textContent = `FPS // ${fps}`;
             }
+            
+            // Adaptive Quality Scaling
+            checkAdaptiveQuality(fps);
+            
             frameCount = 0;
             lastFpsTime = now;
+        }
+    }
+
+    function checkAdaptiveQuality(fps) {
+        if (isQualityReduced) return;
+        
+        if (fps < 42) {
+            lowFpsCount++;
+            if (lowFpsCount >= 3) {
+                reduceQuality();
+            }
+        } else {
+            lowFpsCount = 0;
+        }
+    }
+
+    function reduceQuality() {
+        isQualityReduced = true;
+        document.body.classList.add('low-performance');
+        showToast('Đã tự động tối ưu hóa hiệu năng hệ thống.');
+        
+        if (activeRenderer && activeStarfield) {
+            activeRenderer.setPixelRatio(1.0);
+            activeStarfield.geometry.setDrawRange(0, 150);
+            if (activeFloor) {
+                activeFloor.material.opacity = 0.05;
+            }
         }
     }
 
@@ -159,6 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
             antialias: true
         });
         renderer.setSize(width, height);
+        activeRenderer = renderer;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
         const coreGeo = new THREE.IcosahedronGeometry(12, 1);
@@ -194,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
         floor.rotation.x = -Math.PI / 2.3;
         floor.position.y = -22;
         scene.add(floor);
+        activeFloor = floor;
         
         const particleCount = 450;
         const particleGeo = new THREE.BufferGeometry();
@@ -220,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const starfield = new THREE.Points(particleGeo, particleMat);
         scene.add(starfield);
+        activeStarfield = starfield;
 
         const mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
         let coreTargetScale = 1.0;
@@ -260,6 +300,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const animate = () => {
+            if (document.hidden) {
+                requestAnimationFrame(animate);
+                return;
+            }
+
             time += 0.01;
             updateHUD();
 
@@ -282,17 +327,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (coreTargetScale < 1.0) coreTargetScale = 1.0;
             }
 
-            for (let i = 0; i < posAttr.count; i++) {
-                const vx = posAttr.getX(i);
-                const vy = posAttr.getY(i);
-                const distFromMouse = Math.sqrt(Math.pow(vx - mouse.x * 30, 2) + Math.pow(vy - mouse.y * 30, 2));
-                const wave = Math.sin(distFromMouse * 0.15 - time * 3.5) * 2.2 + Math.cos(vx * 0.08 + time * 2) * 1.5;
-                posAttr.setZ(i, initialZ[i] + wave);
+            // Skip heavy vertex modifications on low performance
+            if (!document.body.classList.contains('low-performance')) {
+                for (let i = 0; i < posAttr.count; i++) {
+                    const vx = posAttr.getX(i);
+                    const vy = posAttr.getY(i);
+                    const distFromMouse = Math.sqrt(Math.pow(vx - mouse.x * 30, 2) + Math.pow(vy - mouse.y * 30, 2));
+                    const wave = Math.sin(distFromMouse * 0.15 - time * 3.5) * 2.2 + Math.cos(vx * 0.08 + time * 2) * 1.5;
+                    posAttr.setZ(i, initialZ[i] + wave);
+                }
+                posAttr.needsUpdate = true;
             }
-            posAttr.needsUpdate = true;
 
             const positions_arr = starfield.geometry.attributes.position.array;
-            for (let i = 0; i < particleCount * 3; i += 3) {
+            for (let i = 0; i < (isQualityReduced ? 150 : particleCount) * 3; i += 3) {
                 positions_arr[i + 2] += speeds[i / 3].z;
                 positions_arr[i] += speeds[i / 3].x;
                 positions_arr[i + 1] += speeds[i / 3].y;
@@ -1488,11 +1536,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4000);
     }
 
-    // --- Setup Video Controller ---
+    // --- Setup Video Controller & Lazy Loader ---
     const setupVideo = document.getElementById('setup-video');
     const videoControls = document.getElementById('setup-video-controls');
     const videoPlayBtn = document.getElementById('setup-video-play');
     const videoProgress = document.getElementById('setup-video-progress');
+    const setupSection = document.getElementById('setup');
 
     if (setupVideo && videoControls && videoPlayBtn && videoProgress) {
         const togglePlay = () => {
@@ -1531,6 +1580,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const pos = (e.clientX - rect.left) / rect.width;
             setupVideo.currentTime = pos * setupVideo.duration;
         });
+
+        // Intersection Observer to lazy-load and play when visible, pause when hidden
+        if (setupSection) {
+            const videoObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        if (!setupVideo.src && setupVideo.dataset.src) {
+                            setupVideo.src = setupVideo.dataset.src;
+                        }
+                        setupVideo.play().catch(() => {});
+                    } else {
+                        setupVideo.pause();
+                    }
+                });
+            }, { threshold: 0.15 });
+            videoObserver.observe(setupSection);
+        }
     }
 
     // --- YouTube Music Station Controllers ---
@@ -2394,14 +2460,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const spacer = document.getElementById('smooth-scrollbar-spacer');
 
     if (wrapper && contentEl && spacer && !reduceMotion) {
-        const resizeSpacer = () => {
+        // Cache sections offsets once to completely eliminate layout thrashing inside the loop
+        const sections = Array.from(contentEl.querySelectorAll('section'));
+        let sectionMetrics = [];
+        
+        const updateSectionMetrics = () => {
+            sectionMetrics = sections.map(sec => ({
+                element: sec,
+                offsetTop: sec.offsetTop,
+                offsetHeight: sec.offsetHeight
+            }));
             spacer.style.height = `${contentEl.clientHeight}px`;
         };
         
-        setTimeout(resizeSpacer, 300);
-        window.addEventListener('resize', resizeSpacer);
+        setTimeout(updateSectionMetrics, 300);
+        window.addEventListener('resize', updateSectionMetrics);
 
-        const heightObserver = new MutationObserver(resizeSpacer);
+        const heightObserver = new MutationObserver(updateSectionMetrics);
         heightObserver.observe(contentEl, { childList: true, subtree: true, attributes: true });
 
         let currentY = 0;
@@ -2409,6 +2484,11 @@ document.addEventListener('DOMContentLoaded', () => {
         let velocity = 0;
 
         const smoothScrollLoop = () => {
+            if (document.hidden) {
+                requestAnimationFrame(smoothScrollLoop);
+                return;
+            }
+
             targetY = window.scrollY;
             
             const diff = targetY - currentY;
@@ -2419,26 +2499,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             contentEl.style.transform = `translate3d(0, ${-currentY}px, 0) skewY(${velocity * 0.02}deg)`;
 
-            // 3D Cylindrical Section Scroll Rotation (Ferris Wheel Effect)
-            const sections = contentEl.querySelectorAll('section');
             const vHeight = window.innerHeight;
             const vCenter = vHeight / 2;
+            const isLowPerf = document.body.classList.contains('low-performance');
 
-            sections.forEach(section => {
-                const sRect = section.getBoundingClientRect();
-                const sCenter = sRect.top + sRect.height / 2;
+            // Super fast O(N) calculation-based section positioning. No DOM reads!
+            for (let i = 0; i < sectionMetrics.length; i++) {
+                const metric = sectionMetrics[i];
+                const sCenter = metric.offsetTop + metric.offsetHeight / 2 - currentY;
                 const sDist = sCenter - vCenter;
 
-                // Dynamic X rotation and Z depth based on distance from center
-                const rotX = sDist * -0.025; 
-                const transZ = -Math.abs(sDist) * 0.12; 
-                const opac = 1 - Math.min(0.6, Math.abs(sDist) / (vHeight * 0.85));
+                if (isLowPerf) {
+                    metric.element.style.transform = '';
+                    metric.element.style.opacity = 1 - Math.min(0.6, Math.abs(sDist) / (vHeight * 0.85));
+                } else {
+                    const rotX = sDist * -0.025; 
+                    const transZ = -Math.abs(sDist) * 0.12; 
+                    const opac = 1 - Math.min(0.6, Math.abs(sDist) / (vHeight * 0.85));
 
-                section.style.transform = `perspective(1200px) rotateX(${rotX}deg) translateZ(${transZ}px)`;
-                section.style.opacity = opac;
-                section.style.transformOrigin = "50% 50%";
-                section.style.backfaceVisibility = "hidden";
-            });
+                    metric.element.style.transform = `perspective(1200px) rotateX(${rotX}deg) translateZ(${transZ}px)`;
+                    metric.element.style.opacity = opac;
+                }
+            }
 
             if (sceneCamera && sceneCore) {
                 sceneCamera.position.y = - (currentY * 0.035);

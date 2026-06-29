@@ -5683,3 +5683,39 @@ body.dark::before {
         filter: none;
     }
 }
+
+/* --- High Performance GPU & Compositor Layer Optimizations --- */
+section, .about-text, .skill-card, .project-card, .gear-card, .contact-form, .feedback-card, .hero-terminal, .cyber-hud-left, .cyber-hud-right {
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+#custom-cursor-dot, #custom-cursor-ring {
+    will-change: transform, left, top;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+}
+
+/* Low Performance fallback style definitions */
+body.low-performance .about-text,
+body.low-performance .skill-card,
+body.low-performance .project-card,
+body.low-performance .gear-card,
+body.low-performance .contact-form,
+body.low-performance .feedback-card,
+body.low-performance .hero-terminal {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.low-performance #custom-cursor-ring {
+    box-shadow: none !important;
+}
+
+body.low-performance #background-canvas {
+    display: none !important;
+}
