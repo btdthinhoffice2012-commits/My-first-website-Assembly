@@ -1,3 +1,29 @@
+// Safe localStorage wrapper to prevent SecurityError exceptions under file:// or sandbox protocols
+const safeLocalStorage = {
+    getItem(key) {
+        try {
+            return window.safeLocalStorage.getItem(key);
+        } catch (e) {
+            return this._data[key] || null;
+        }
+    },
+    setItem(key, value) {
+        try {
+            window.safeLocalStorage.setItem(key, value);
+        } catch (e) {
+            this._data[key] = String(value);
+        }
+    },
+    removeItem(key) {
+        try {
+            window.safeLocalStorage.removeItem(key);
+        } catch (e) {
+            delete this._data[key];
+        }
+    },
+    _data: {}
+};
+
 // Modern Portfolio Web Interactivity Script
 
 // Supabase Configuration - Replace with your actual Project URL and Anon Key to enable real sync
@@ -10,6 +36,21 @@ if (typeof window.supabase !== 'undefined' && SUPABASE_URL !== 'YOUR_SUPABASE_UR
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const isTouchOrMobile = window.matchMedia('(pointer: coarse)').matches || 
+                            /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || 
+                            window.innerWidth < 1024;
+    
+    // Add scroll listener to detect active scrolling to pause rendering
+    let isScrolling = false;
+    let scrollTimeout = null;
+    window.addEventListener('scroll', () => {
+        isScrolling = true;
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            isScrolling = false;
+        }, 120);
+    }, { passive: true });
+
     let activeRenderer = null;
     let activeStarfield = null;
     let activeFloor = null;
@@ -26,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
     const heroSection = document.getElementById('hero');
     const performanceToggleBtn = document.getElementById('performance-toggle');
-    const savedPerformanceMode = localStorage.getItem('performance-mode') === 'true';
+    const savedPerformanceMode = safeLocalStorage.getItem('performance-mode') === 'true';
 
     if (savedPerformanceMode || reduceMotion) {
         document.body.classList.add('performance-mode');
@@ -35,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (performanceToggleBtn) {
         performanceToggleBtn.addEventListener('click', () => {
             document.body.classList.toggle('performance-mode');
-            localStorage.setItem('performance-mode', document.body.classList.contains('performance-mode'));
+            safeLocalStorage.setItem('performance-mode', document.body.classList.contains('performance-mode'));
         });
     }
 
@@ -51,7 +92,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (window.location.pathname === '/setup') {
-        window.history.replaceState(null, '', '/#setup');
+        try {
+            window.history.replaceState(null, '', '/#setup');
+        } catch (err) {
+            console.warn("History state modification is blocked in this environment (e.g. file:// protocol):", err);
+        }
         window.requestAnimationFrame(() => {
             document.getElementById('setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
@@ -221,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const coreInner = new THREE.Mesh(coreInnerGeo, coreInnerMat);
         scene.add(coreInner);
 
-        const floorGeo = new THREE.PlaneGeometry(150, 150, 24, 24);
+        const floorGeo = new THREE.PlaneGeometry(150, 150, isTouchOrMobile ? 8 : 16, isTouchOrMobile ? 8 : 16); // Reduce segment count to save vertex calculations
         const floorMat = new THREE.MeshBasicMaterial({
             color: 0x00f0ff,
             wireframe: true,
@@ -234,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scene.add(floor);
         activeFloor = floor;
         
-        const particleCount = 450;
+        const particleCount = isTouchOrMobile ? 50 : 250; // Drastically reduce particle count on mobile
         const particleGeo = new THREE.BufferGeometry();
         const positions = new Float32Array(particleCount * 3);
         const speeds = [];
@@ -300,7 +345,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const animate = () => {
+            // Pause loop completely if tab is hidden
             if (document.hidden) {
+                requestAnimationFrame(animate);
+                return;
+            }
+
+            // Pause WebGL rendering entirely during scroll on mobile to prioritize main thread scroll compositing
+            if (isTouchOrMobile && isScrolling) {
                 requestAnimationFrame(animate);
                 return;
             }
@@ -327,8 +379,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (coreTargetScale < 1.0) coreTargetScale = 1.0;
             }
 
-            // Skip heavy vertex modifications on low performance
-            if (!document.body.classList.contains('low-performance')) {
+            // Skip heavy vertex modifications on low performance OR mobile devices
+            if (!document.body.classList.contains('low-performance') && !isTouchOrMobile) {
                 for (let i = 0; i < posAttr.count; i++) {
                     const vx = posAttr.getX(i);
                     const vy = posAttr.getY(i);
@@ -370,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const themeToggleBtn = document.getElementById('theme-toggle');
     
     // Check local storage or system preference
-    const currentTheme = localStorage.getItem('theme');
+    const currentTheme = safeLocalStorage.getItem('theme');
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
     if (currentTheme === 'light') {
@@ -382,7 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
     themeToggleBtn.addEventListener('click', () => {
         document.body.classList.toggle('dark');
         const theme = document.body.classList.contains('dark') ? 'dark' : 'light';
-        localStorage.setItem('theme', theme);
+        safeLocalStorage.setItem('theme', theme);
     });
 
     // --- Mobile Navigation ---
@@ -409,18 +461,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const scrollToTopBtn = document.getElementById('scroll-to-top');
     const scrollProgress = document.getElementById('scroll-progress');
     const sectionHud = document.createElement('div');
-    const sectionMeta = Array.from(sections).map((section, index) => {
-        const title = section.querySelector('.section-title, .gear-title, .hero-title')?.textContent?.trim() || 'Portfolio';
-        const kicker = section.querySelector('.section-subtitle, .hero-subtitle')?.textContent?.trim() || 'Tech Scene';
-        const id = section.id || `scene-${index + 1}`;
+    // Unified Layout Cache for High Performance Scroll Calculations
+    let sectionDataCache = [];
+    const cacheSectionMetrics = () => {
+        sectionDataCache = Array.from(sections).map((section, index) => {
+            const title = section.querySelector('.section-title, .gear-title, .hero-title')?.textContent?.trim() || 'Portfolio';
+            const kicker = section.querySelector('.section-subtitle, .hero-subtitle')?.textContent?.trim() || 'Tech Scene';
+            const id = section.id || `scene-${index + 1}`;
 
-        section.dataset.scene = String(index + 1).padStart(2, '0');
-        section.style.setProperty('--section-progress', '0');
-        section.style.setProperty('--section-shift', '42px');
-        section.style.setProperty('--section-scale', '0.975');
-
-        return { id, title, kicker, section };
-    });
+            section.dataset.scene = String(index + 1).padStart(2, '0');
+            
+            return {
+                id,
+                title,
+                kicker,
+                section,
+                offsetTop: section.offsetTop,
+                offsetHeight: section.offsetHeight
+            };
+        });
+    };
+    cacheSectionMetrics();
+    window.addEventListener('resize', cacheSectionMetrics);
 
     sectionHud.className = 'scroll-hud';
     sectionHud.innerHTML = `
@@ -468,20 +530,24 @@ document.addEventListener('DOMContentLoaded', () => {
         let currentScene = sectionMeta[0];
         let closestDistance = Number.POSITIVE_INFINITY;
 
-        sectionMeta.forEach(scene => {
-            const { section } = scene;
-            const rect = section.getBoundingClientRect();
-            const sectionTop = scrollPos + rect.top - 120; // offset for sticky header
-            const sectionHeight = section.offsetHeight;
-            const rawProgress = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+        sectionDataCache.forEach((scene, index) => {
+            const { section, offsetTop, offsetHeight } = scene;
+            
+            // Calculate relative viewport bounds mathematically to avoid getBoundingClientRect()
+            const rectTop = offsetTop - scrollPos;
+            const sectionTop = offsetTop - 120; 
+            const rawProgress = (window.innerHeight - rectTop) / (window.innerHeight + offsetHeight);
             const sectionProgress = Math.min(1, Math.max(0, rawProgress));
-            const distanceFromCenter = Math.abs((rect.top + rect.height / 2) - window.innerHeight / 2);
+            const distanceFromCenter = Math.abs((rectTop + offsetHeight / 2) - window.innerHeight / 2);
             const shift = (0.5 - sectionProgress) * 84;
             const scale = 0.972 + Math.sin(sectionProgress * Math.PI) * 0.028;
 
-            section.style.setProperty('--section-progress', sectionProgress.toFixed(4));
-            section.style.setProperty('--section-shift', `${shift.toFixed(2)}px`);
-            section.style.setProperty('--section-scale', scale.toFixed(4));
+            // Skip heavy CSS variable rewrites on Mobile
+            if (!isTouchOrMobile) {
+                section.style.setProperty('--section-progress', sectionProgress.toFixed(4));
+                section.style.setProperty('--section-shift', `${shift.toFixed(2)}px`);
+                section.style.setProperty('--section-scale', scale.toFixed(4));
+            }
             section.classList.toggle('section-focus', sectionProgress > 0.18 && sectionProgress < 0.86);
 
             if (distanceFromCenter < closestDistance) {
@@ -489,17 +555,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentScene = scene;
             }
 
-            if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+            if (scrollPos >= sectionTop && scrollPos < sectionTop + offsetHeight) {
                 currentSectionId = scene.id;
             }
         });
 
         if (currentScene) {
-            const sceneIndex = String(sectionMeta.indexOf(currentScene) + 1).padStart(2, '0');
-            document.documentElement.style.setProperty('--scene-progress', currentScene.section.style.getPropertyValue('--section-progress'));
-            hudKicker.textContent = `Scene ${sceneIndex} / ${String(sectionMeta.length).padStart(2, '0')}`;
+            const sceneIndex = String(sectionDataCache.indexOf(currentScene) + 1).padStart(2, '0');
+            const progressVal = Number(currentScene.section.style.getPropertyValue('--section-progress')) || 0.5;
+            document.documentElement.style.setProperty('--scene-progress', progressVal.toFixed(4));
+            hudKicker.textContent = `Scene ${sceneIndex} / ${String(sectionDataCache.length).padStart(2, '0')}`;
             hudTitle.textContent = currentScene.kicker;
-            hudBar.style.width = `${Number(currentScene.section.style.getPropertyValue('--section-progress')) * 100}%`;
+            hudBar.style.width = `${progressVal * 100}%`;
         }
         
         if (currentSectionId) {
@@ -964,9 +1031,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultFeedbacks = [];
 
     function getFeedbacks() {
-        let stored = localStorage.getItem('portfolio_feedbacks');
+        let stored = safeLocalStorage.getItem('portfolio_feedbacks');
         if (!stored) {
-            localStorage.setItem('portfolio_feedbacks', JSON.stringify([]));
+            safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify([]));
             return [];
         }
         try {
@@ -984,7 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return item;
             });
             if (changed) {
-                localStorage.setItem('portfolio_feedbacks', JSON.stringify(list));
+                safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify(list));
             }
             return list;
         } catch(e) {
@@ -1006,7 +1073,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             const list = getFeedbacks();
             list.unshift(newFeedback);
-            localStorage.setItem('portfolio_feedbacks', JSON.stringify(list));
+            safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify(list));
         }
         await renderFeedbacks();
     }
@@ -1044,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error('Error fetching users for rendering:', e);
             }
         } else {
-            allUsers = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+            allUsers = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
         }
         
         // Look up admin details dynamically to show in replies
@@ -1292,7 +1359,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         let feedbacks = getFeedbacks();
                         feedbacks = feedbacks.filter(item => item.id !== feedbackId);
-                        localStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
+                        safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
                     }
                     await renderFeedbacks();
                     showToast('Đã xóa đánh giá thành công.');
@@ -1360,7 +1427,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (fbIndex !== -1) {
                         feedbacks[fbIndex].reply = replyText;
                         feedbacks[fbIndex].replyDate = new Date().toLocaleDateString('vi-VN');
-                        localStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
+                        safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
                     }
                 }
                 await renderFeedbacks();
@@ -1391,7 +1458,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (fbIndex !== -1) {
                             delete feedbacks[fbIndex].reply;
                             delete feedbacks[fbIndex].replyDate;
-                            localStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
+                            safeLocalStorage.setItem('portfolio_feedbacks', JSON.stringify(feedbacks));
                         }
                     }
                     await renderFeedbacks();
@@ -1751,19 +1818,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error('Error initializing default admin in Supabase:', e);
             }
         } else {
-            let users = localStorage.getItem('portfolio_users');
+            let users = safeLocalStorage.getItem('portfolio_users');
             if (!users) {
-                localStorage.setItem('portfolio_users', JSON.stringify([defaultAdmin]));
+                safeLocalStorage.setItem('portfolio_users', JSON.stringify([defaultAdmin]));
             } else {
                 try {
                     let userList = JSON.parse(users);
                     const adminIndex = userList.findIndex(u => u.username === 'admin');
                     if (adminIndex === -1) {
                         userList.push(defaultAdmin);
-                        localStorage.setItem('portfolio_users', JSON.stringify(userList));
+                        safeLocalStorage.setItem('portfolio_users', JSON.stringify(userList));
                     }
                 } catch (e) {
-                    localStorage.removeItem('portfolio_users');
+                    safeLocalStorage.removeItem('portfolio_users');
                     initDefaultUsers();
                 }
             }
@@ -1775,7 +1842,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Get currently logged in user (retrieves the latest details from users database)
     function getCurrentUser() {
         try {
-            const session = JSON.parse(localStorage.getItem('portfolio_session') || 'null');
+            const session = JSON.parse(safeLocalStorage.getItem('portfolio_session') || 'null');
             if (!session) return null;
             
             if (supabaseClient) {
@@ -1783,7 +1850,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             // Sync with latest data from users list
-            const users = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+            const users = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
             const latestUser = users.find(u => u.username === session.username);
             if (latestUser) {
                 return {
@@ -1909,7 +1976,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const { data: usersList } = await supabaseClient.rpc('get_public_users');
                 adminUser = usersList && usersList.find(u => u.username === 'admin');
             } else {
-                const allUsers = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+                const allUsers = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
                 adminUser = allUsers.find(u => u.username === 'admin');
             }
             
@@ -2040,7 +2107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Logout handling
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
-            localStorage.removeItem('portfolio_session');
+            safeLocalStorage.removeItem('portfolio_session');
             updateAuthUI();
             
             // Reset feedback form values
@@ -2118,7 +2185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 try {
-                    let users = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+                    let users = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
                     
                     // Check if username already exists
                     const userExists = users.some(u => u.username === username);
@@ -2145,7 +2212,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
                     
                     users.push(newUser);
-                    localStorage.setItem('portfolio_users', JSON.stringify(users));
+                    safeLocalStorage.setItem('portfolio_users', JSON.stringify(users));
                     
                     showToast('Đăng ký tài khoản thành công! Hãy đăng nhập.');
                     registerForm.reset();
@@ -2188,7 +2255,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     
                     // Save session
-                    localStorage.setItem('portfolio_session', JSON.stringify({
+                    safeLocalStorage.setItem('portfolio_session', JSON.stringify({
                         name: user.name,
                         username: user.username,
                         email: user.email,
@@ -2213,7 +2280,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 try {
-                    const users = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+                    const users = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
                     
                     // Look up user
                     const user = users.find(u => u.username === usernameOrEmail || (u.email && u.email.toLowerCase() === usernameOrEmail));
@@ -2224,7 +2291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     
                     // Save session (including avatar)
-                    localStorage.setItem('portfolio_session', JSON.stringify({
+                    safeLocalStorage.setItem('portfolio_session', JSON.stringify({
                         name: user.name,
                         username: user.username,
                         email: user.email,
@@ -2392,7 +2459,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         classSchool: newClassSchool,
                         avatar: tempAvatarBase64
                     };
-                    localStorage.setItem('portfolio_session', JSON.stringify(updatedUserSession));
+                    safeLocalStorage.setItem('portfolio_session', JSON.stringify(updatedUserSession));
                     
                     showToast('Cập nhật thông tin cá nhân thành công!');
                     
@@ -2409,7 +2476,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else {
                 try {
-                    let users = JSON.parse(localStorage.getItem('portfolio_users') || '[]');
+                    let users = JSON.parse(safeLocalStorage.getItem('portfolio_users') || '[]');
                     const userIndex = users.findIndex(u => u.username === currentUser.username);
                     
                     if (userIndex === -1) {
@@ -2425,7 +2492,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         users[userIndex].password = newPassword;
                     }
                     
-                    localStorage.setItem('portfolio_users', JSON.stringify(users));
+                    safeLocalStorage.setItem('portfolio_users', JSON.stringify(users));
                     
                     // Update session
                     const updatedUserSession = {
@@ -2434,7 +2501,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         classSchool: newClassSchool,
                         avatar: tempAvatarBase64
                     };
-                    localStorage.setItem('portfolio_session', JSON.stringify(updatedUserSession));
+                    safeLocalStorage.setItem('portfolio_session', JSON.stringify(updatedUserSession));
                     
                     showToast('Cập nhật thông tin cá nhân thành công!');
                     
@@ -2460,23 +2527,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const spacer = document.getElementById('smooth-scrollbar-spacer');
 
     if (wrapper && contentEl && spacer && !reduceMotion) {
-        // Cache sections offsets once to completely eliminate layout thrashing inside the loop
-        const sections = Array.from(contentEl.querySelectorAll('section'));
-        let sectionMetrics = [];
-        
-        const updateSectionMetrics = () => {
-            sectionMetrics = sections.map(sec => ({
-                element: sec,
-                offsetTop: sec.offsetTop,
-                offsetHeight: sec.offsetHeight
-            }));
+        const resizeSpacer = () => {
             spacer.style.height = `${contentEl.clientHeight}px`;
+            if (typeof cacheSectionMetrics === 'function') {
+                cacheSectionMetrics();
+            }
         };
         
-        setTimeout(updateSectionMetrics, 300);
-        window.addEventListener('resize', updateSectionMetrics);
+        setTimeout(resizeSpacer, 300);
+        window.addEventListener('resize', resizeSpacer);
 
-        const heightObserver = new MutationObserver(updateSectionMetrics);
+        const heightObserver = new MutationObserver(resizeSpacer);
         heightObserver.observe(contentEl, { childList: true, subtree: true, attributes: true });
 
         let currentY = 0;
@@ -2503,22 +2564,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const vCenter = vHeight / 2;
             const isLowPerf = document.body.classList.contains('low-performance');
 
-            // Super fast O(N) calculation-based section positioning. No DOM reads!
-            for (let i = 0; i < sectionMetrics.length; i++) {
-                const metric = sectionMetrics[i];
+            // Purely calculation-based section positioning using our unified cache!
+            for (let i = 0; i < sectionDataCache.length; i++) {
+                const metric = sectionDataCache[i];
                 const sCenter = metric.offsetTop + metric.offsetHeight / 2 - currentY;
                 const sDist = sCenter - vCenter;
 
-                if (isLowPerf) {
-                    metric.element.style.transform = '';
-                    metric.element.style.opacity = 1 - Math.min(0.6, Math.abs(sDist) / (vHeight * 0.85));
+                if (isLowPerf || isTouchOrMobile) {
+                    metric.section.style.transform = '';
+                    metric.section.style.opacity = '1';
                 } else {
                     const rotX = sDist * -0.025; 
                     const transZ = -Math.abs(sDist) * 0.12; 
                     const opac = 1 - Math.min(0.6, Math.abs(sDist) / (vHeight * 0.85));
 
-                    metric.element.style.transform = `perspective(1200px) rotateX(${rotX}deg) translateZ(${transZ}px)`;
-                    metric.element.style.opacity = opac;
+                    metric.section.style.transform = `perspective(1200px) rotateX(${rotX}deg) translateZ(${transZ}px)`;
+                    metric.section.style.opacity = opac;
                 }
             }
 
@@ -2557,7 +2618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cursorRing = document.getElementById('custom-cursor-ring');
     const isMobile = window.matchMedia('(pointer: coarse)').matches;
     
-    if (cursorDot && cursorRing && !isMobile) {
+    if (cursorDot && cursorRing && !isTouchOrMobile) {
         const mousePos = { x: -200, y: -200 };
         const ringPos = { x: -200, y: -200 };
 
@@ -2636,6 +2697,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const initTextGlitches = () => {
+        if (isTouchOrMobile) return; // Prevent DOM text-shuffling on mobile to prevent main-thread locks
         document.querySelectorAll('.section-title, .hero-title, .logo, .hero-subtitle, .nav-link, .btn, .hud-item').forEach(el => {
             if (el.dataset.glitchAttached) return;
             el.dataset.glitchAttached = 'true';

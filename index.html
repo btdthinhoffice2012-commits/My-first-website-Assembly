@@ -3,12 +3,39 @@
 <head>
     <script>
         window.onerror = function(msg, url, line, col, error) {
-            alert("Lỗi JavaScript: " + msg + "\nTại: " + url + "\nDòng: " + line + ", Cột: " + col);
+            console.error("JavaScript Error:", msg, "\nAt:", url, "\nLine:", line, "\nColumn:", col, "\nError object:", error);
+            if (error && error.stack) {
+                console.trace(error);
+            }
+            showHUDErrorAlert("JavaScript Error", msg, url, line, col);
             return false;
         };
         window.addEventListener('unhandledrejection', function(event) {
-            alert("Lỗi Bất Đồng Bộ (Promise): " + event.reason);
+            console.error("Unhandled Promise Rejection:", event.reason);
+            showHUDErrorAlert("Promise Rejection", event.reason || "Unknown Rejection");
         });
+
+        function showHUDErrorAlert(type, msg, url, line, col) {
+            // Show only in debug mode (?debug=true) or on local server hosts to keep screen clean for production users
+            const isDebug = window.location.search.includes('debug=true') || 
+                            window.location.hostname === '127.0.0.1' || 
+                            window.location.hostname === 'localhost';
+            if (!isDebug) return;
+            
+            let errDiv = document.getElementById('cyber-error-hud');
+            if (!errDiv) {
+                errDiv = document.createElement('div');
+                errDiv.id = 'cyber-error-hud';
+                errDiv.style.cssText = 'position: fixed; bottom: 20px; right: 20px; background: rgba(10, 25, 47, 0.95); border: 2px solid #ff0055; padding: 15px; color: #ff0055; font-family: "JetBrains Mono", monospace; font-size: 12px; z-index: 100000; box-shadow: 0 0 20px rgba(255, 0, 85, 0.4); max-width: 400px; border-radius: 4px; pointer-events: auto;';
+                document.body.appendChild(errDiv);
+            }
+            errDiv.innerHTML = `
+                <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 5px; border-bottom: 1px dashed #ff0055; padding-bottom: 5px;">⚠️ [CYBER DIAGNOSTIC] ${type}</div>
+                <div style="margin-bottom: 5px; color: #ffffff;">${msg}</div>
+                ${url ? `<div style="font-size: 10px; color: #8892b0;">At: ${url.split('/').pop()}:${line}:${col}</div>` : ''}
+                <button onclick="this.parentElement.remove()" style="margin-top: 10px; background: transparent; border: 1px solid #ff0055; color: #ff0055; padding: 3px 8px; cursor: pointer; font-family: inherit; font-size: 10px;">DISMISS</button>
+            `;
+        }
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1114,9 +1141,9 @@
     </button>
 
     <!-- Three.js CDN for WebGL 3D Rendering -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
     <!-- Supabase JS Client CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
     <!-- Script JS -->
     <script src="script.js"></script>
 <script>
